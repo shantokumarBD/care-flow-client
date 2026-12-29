@@ -228,7 +228,7 @@ export function PatientAppointments({ refreshKey }: { refreshKey: number }) {
                         : 'bg-slate-100 text-slate-400'
                     }`}
                   >
-                    {s.timeLabelDhaka} (#{s.tokenNumber})
+                    {formatDhakaTime(s.slotStartUtc)} (#{s.tokenNumber})
                   </button>
                 ))
               )}

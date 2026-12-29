@@ -9,7 +9,7 @@ export function getTodayDhaka(): string {
 }
 
 export function formatDhakaTime(isoUtc: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Dhaka',
     hour: '2-digit',
     minute: '2-digit',
@@ -18,7 +18,7 @@ export function formatDhakaTime(isoUtc: string): string {
 }
 
 export function formatDhakaDateTime(isoUtc: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Dhaka',
     year: 'numeric',
     month: 'short',

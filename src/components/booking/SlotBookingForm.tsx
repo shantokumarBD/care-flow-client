@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '@/lib/api';
-import { getTodayDhaka } from '@/lib/time';
+import { formatDhakaTime, getTodayDhaka } from '@/lib/time';
 import { BranchItem, DoctorItem, SlotItem } from '@/lib/types';
 
 interface SlotsResponse {
@@ -28,12 +28,15 @@ export function SlotBookingForm({
   fixedBranchId,
   onBooked,
 }: Props) {
-  const [branchId, setBranchId] = useState(fixedBranchId ?? branches[0]?.id ?? '');
+  const initialBranchId = fixedBranchId ?? branches[0]?.id ?? '';
+  const [branchId, setBranchId] = useState(initialBranchId);
   const branchDoctors = useMemo(
     () => doctors.filter((d) => !branchId || d.branchId === branchId),
     [doctors, branchId],
   );
-  const [doctorId, setDoctorId] = useState(branchDoctors[0]?.id ?? '');
+  const [doctorId, setDoctorId] = useState(
+    () => doctors.find((d) => !initialBranchId || d.branchId === initialBranchId)?.id ?? '',
+  );
   const [date, setDate] = useState(getTodayDhaka());
   const [slotsData, setSlotsData] = useState<SlotsResponse | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SlotItem | null>(null);
@@ -44,14 +47,19 @@ export function SlotBookingForm({
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  useEffect(() => {
-    if (branchDoctors.length > 0 && !branchDoctors.some((d) => d.id === doctorId)) {
-      setDoctorId(branchDoctors[0].id);
-    }
-  }, [branchDoctors, doctorId]);
+  function handleBranchChange(nextBranchId: string) {
+    setBranchId(nextBranchId);
+    const firstDoctor = doctors.find((d) => d.branchId === nextBranchId);
+    setDoctorId(firstDoctor?.id ?? '');
+    setSelectedSlot(null);
+    setError('');
+  }
 
   const loadSlots = useCallback(async () => {
     if (!branchId || !doctorId || !date) return;
+    const activeDoc = doctors.find((d) => d.id === doctorId);
+    if (!activeDoc || activeDoc.branchId !== branchId) return;
+
     setLoadingSlots(true);
     setError('');
     setSelectedSlot(null);
@@ -64,7 +72,7 @@ export function SlotBookingForm({
     } finally {
       setLoadingSlots(false);
     }
-  }, [branchId, doctorId, date]);
+  }, [branchId, doctorId, date, doctors]);
 
   useEffect(() => {
     void loadSlots();
@@ -135,7 +143,7 @@ export function SlotBookingForm({
           <select
             value={branchId}
             disabled={Boolean(fixedBranchId)}
-            onChange={(e) => setBranchId(e.target.value)}
+            onChange={(e) => handleBranchChange(e.target.value)}
             className="w-full rounded border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100"
           >
             {branches.map((b) => (
@@ -199,7 +207,7 @@ export function SlotBookingForm({
                     : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
                 }`}
               >
-                <div>{slot.timeLabelDhaka}</div>
+                <div>{formatDhakaTime(slot.slotStartUtc)}</div>
                 <div className="text-[11px] opacity-80">Token #{slot.tokenNumber}</div>
               </button>
             );
@@ -224,7 +232,7 @@ export function SlotBookingForm({
           >
             {submitting
               ? 'Booking...'
-              : `Confirm ${selectedSlot.timeLabelDhaka} (Token #${selectedSlot.tokenNumber})`}
+              : `Confirm ${formatDhakaTime(selectedSlot.slotStartUtc)} (Token #${selectedSlot.tokenNumber})`}
           </button>
         </div>
       )}

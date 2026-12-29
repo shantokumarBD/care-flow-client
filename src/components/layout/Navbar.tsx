@@ -53,7 +53,7 @@ export function Navbar({ user }: { user: AuthUser | null }) {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="px-3 py-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="px-3 py-1.5 rounded bg-red-700/80 text-white font-medium disabled:opacity-50"
               >
                 {loggingOut ? 'Logging out...' : 'Logout'}
               </button>

@@ -14,28 +14,36 @@ interface Props {
 }
 
 export function LiveQueueBoard({ initialBranches, initialDoctors, isAuthenticated }: Props) {
-  const [branchId, setBranchId] = useState(initialBranches[0]?.id ?? '');
+  const initialBranchId = initialBranches[0]?.id ?? '';
+  const [branchId, setBranchId] = useState(initialBranchId);
   const doctorsForBranch = useMemo(
     () => initialDoctors.filter((d) => !branchId || d.branchId === branchId),
     [initialDoctors, branchId],
   );
 
-  const [doctorId, setDoctorId] = useState(doctorsForBranch[0]?.id ?? '');
+  const [doctorId, setDoctorId] = useState(
+    () => initialDoctors.find((d) => !initialBranchId || d.branchId === initialBranchId)?.id ?? '',
+  );
   const [clinicDate, setClinicDate] = useState(getTodayDhaka());
   const [tokenInput, setTokenInput] = useState('');
   const [queue, setQueue] = useState<PublicQueueState | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (doctorsForBranch.length > 0 && !doctorsForBranch.some((d) => d.id === doctorId)) {
-      setDoctorId(doctorsForBranch[0].id);
-    }
-  }, [doctorsForBranch, doctorId]);
+  function handleBranchChange(nextBranchId: string) {
+    setBranchId(nextBranchId);
+    const firstDoctor = initialDoctors.find((d) => d.branchId === nextBranchId);
+    setDoctorId(firstDoctor?.id ?? '');
+    setError('');
+  }
 
   const fetchQueue = useCallback(async () => {
     if (!branchId || !doctorId || !clinicDate) {
       setQueue(null);
+      return;
+    }
+    const activeDoc = initialDoctors.find((d) => d.id === doctorId);
+    if (!activeDoc || activeDoc.branchId !== branchId) {
       return;
     }
 
@@ -55,7 +63,7 @@ export function LiveQueueBoard({ initialBranches, initialDoctors, isAuthenticate
     } finally {
       setLoading(false);
     }
-  }, [branchId, doctorId, clinicDate, tokenInput]);
+  }, [branchId, doctorId, clinicDate, tokenInput, initialDoctors]);
 
   useEffect(() => {
     void fetchQueue();
@@ -73,7 +81,6 @@ export function LiveQueueBoard({ initialBranches, initialDoctors, isAuthenticate
         incoming.doctorId === doctorId &&
         incoming.clinicDate === clinicDate
       ) {
-        // Re-fetch if viewer entered a personal tokenNumber so patientsAhead stays exact
         if (tokenInput.trim()) {
           void fetchQueue();
         } else {
@@ -112,7 +119,7 @@ export function LiveQueueBoard({ initialBranches, initialDoctors, isAuthenticate
           <label className="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
           <select
             value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
+            onChange={(e) => handleBranchChange(e.target.value)}
             className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
           >
             {initialBranches.map((b) => (

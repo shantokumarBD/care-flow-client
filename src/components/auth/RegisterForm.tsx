@@ -46,7 +46,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl?: string }) {
         method: 'POST',
         body: JSON.stringify({ name, email, phone, password }),
       });
-      router.push(destination);
+      router.push(loginHref);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Registration failed');
@@ -58,7 +58,9 @@ export function RegisterForm({ callbackUrl }: { callbackUrl?: string }) {
   return (
     <div className="max-w-md w-full bg-white border border-slate-200 rounded-lg p-6 shadow-sm">
       <h1 className="text-xl font-bold text-slate-900">Patient Registration</h1>
-      <p className="mt-1 text-sm text-slate-600">Register once and book across all CareFlow branches.</p>
+      <p className="mt-1 text-sm text-slate-600">
+        Register once as a global patient and book across all CareFlow branches.
+      </p>
 
       {error && (
         <div
