@@ -1,17 +1,46 @@
-export default function HomePage() {
+import { LiveQueueBoard } from '@/components/queue/LiveQueueBoard';
+import { getServerUser } from '@/lib/server-auth';
+import { BranchItem, DoctorItem } from '@/lib/types';
+
+export const dynamic = 'force-dynamic';
+
+async function fetchPublicDirectory(): Promise<{
+  branches: BranchItem[];
+  doctors: DoctorItem[];
+}> {
+  const backendUrl = process.env.BACKEND_URL;
+  if (!backendUrl) return { branches: [], doctors: [] };
+
+  try {
+    const [bRes, dRes] = await Promise.all([
+      fetch(`${backendUrl}/api/branches`, { cache: 'no-store' }),
+      fetch(`${backendUrl}/api/doctors`, { cache: 'no-store' }),
+    ]);
+
+    const bJson = bRes.ok
+      ? ((await bRes.json()) as { data?: { branches?: BranchItem[] } })
+      : null;
+    const dJson = dRes.ok
+      ? ((await dRes.json()) as { data?: { doctors?: DoctorItem[] } })
+      : null;
+
+    return {
+      branches: bJson?.data?.branches ?? [],
+      doctors: dJson?.data?.doctors ?? [],
+    };
+  } catch {
+    return { branches: [], doctors: [] };
+  }
+}
+
+export default async function HomePage() {
+  const [user, directory] = await Promise.all([getServerUser(), fetchPublicDirectory()]);
+
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
-      <div className="max-w-xl w-full bg-white border border-slate-200 rounded-lg p-8 shadow-sm">
-        <span className="inline-block text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded">
-          CareFlow
-        </span>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">
-          Multi-Branch Healthcare &amp; Live Queue Platform
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Walking skeleton is ready. Appointment booking, live waiting queue, doctor leave, and audit workflows are coming next.
-        </p>
-      </div>
-    </main>
+    <LiveQueueBoard
+      initialBranches={directory.branches}
+      initialDoctors={directory.doctors}
+      isAuthenticated={Boolean(user)}
+    />
   );
 }
